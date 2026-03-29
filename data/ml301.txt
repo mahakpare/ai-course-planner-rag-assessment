@@ -1,0 +1,7 @@
+Course: ML301 - Advanced Machine Learning
+
+Prerequisites:
+- CS401
+
+Description:
+Deep learning, neural networks, and optimization techniques.

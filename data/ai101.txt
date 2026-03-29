@@ -1,0 +1,7 @@
+Course: AI101 - Introduction to AI
+
+Prerequisites:
+- CS101
+
+Description:
+Basic concepts of artificial intelligence and applications.

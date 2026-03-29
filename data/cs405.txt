@@ -1,0 +1,7 @@
+Course: CS405 - Software Engineering
+
+Prerequisites:
+- CS201
+
+Description:
+Software development lifecycle, design patterns, and testing.

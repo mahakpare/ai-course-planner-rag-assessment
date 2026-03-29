@@ -1,0 +1,6 @@
+Course: CS101 - Introduction to Programming
+
+Prerequisites: None
+
+Description:
+Basic programming concepts including variables, loops, and functions.

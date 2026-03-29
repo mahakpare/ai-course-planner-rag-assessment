@@ -1,0 +1,7 @@
+Course: CS402 - Artificial Intelligence
+
+Prerequisites:
+- CS301
+
+Description:
+Search algorithms, knowledge representation, and reasoning systems.

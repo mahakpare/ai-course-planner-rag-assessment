@@ -1,0 +1,8 @@
+Course: AI201 - Advanced AI
+
+Prerequisites:
+- AI101
+- CS301
+
+Description:
+Advanced AI techniques and intelligent systems.

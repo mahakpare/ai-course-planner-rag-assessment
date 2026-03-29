@@ -1,0 +1,8 @@
+Course: CS301 - Database Systems
+
+Prerequisites:
+- CS201
+- MATH101
+
+Description:
+Covers relational databases, SQL, normalization, and indexing.

@@ -1,0 +1,6 @@
+Program: Computer Science Degree Requirements
+
+Requirements:
+- Must complete CS101, CS201, CS301
+- Must complete MATH101 and MATH201
+- Minimum 120 credits required

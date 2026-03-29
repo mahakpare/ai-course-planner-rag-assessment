@@ -1,0 +1,7 @@
+Course: ML401 - Deep Learning
+
+Prerequisites:
+- ML301
+
+Description:
+Neural networks, CNNs, RNNs, and deep learning frameworks.

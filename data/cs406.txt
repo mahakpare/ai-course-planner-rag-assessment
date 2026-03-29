@@ -1,0 +1,7 @@
+Course: CS406 - Cloud Computing
+
+Prerequisites:
+- CS301
+
+Description:
+Introduction to cloud platforms, virtualization, and distributed systems.

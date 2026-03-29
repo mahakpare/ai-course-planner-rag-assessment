@@ -1,0 +1,7 @@
+Course: MATH302 - Discrete Mathematics
+
+Prerequisites:
+- MATH101
+
+Description:
+Logic, sets, combinatorics, and graph theory.

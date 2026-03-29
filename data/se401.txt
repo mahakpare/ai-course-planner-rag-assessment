@@ -1,0 +1,7 @@
+Course: SE401 - Agile Development
+
+Prerequisites:
+- CS405
+
+Description:
+Agile methodologies, Scrum, and project management.

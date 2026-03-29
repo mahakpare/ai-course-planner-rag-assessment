@@ -1,0 +1,7 @@
+Course: MATH201 - Linear Algebra
+
+Prerequisites:
+- MATH101
+
+Description:
+Matrix operations, vectors, and linear transformations.

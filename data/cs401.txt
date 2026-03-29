@@ -1,0 +1,8 @@
+Course: CS401 - Machine Learning
+
+Prerequisites:
+- CS301
+- MATH201
+
+Description:
+Introduction to supervised and unsupervised learning algorithms.

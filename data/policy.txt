@@ -1,0 +1,8 @@
+Academic Policy: Course Enrollment and Grading
+
+Policies:
+- Students must complete prerequisites before enrolling in advanced courses
+- A minimum GPA of 5.0 is required to continue in the program
+- Courses can be repeated only once
+- Maximum credit load per semester is 24 credits
+- At least 120 credits required for graduation

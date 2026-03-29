@@ -1,0 +1,7 @@
+Course: DB401 - Advanced Databases
+
+Prerequisites:
+- CS301
+
+Description:
+Distributed databases, NoSQL, and database optimization.

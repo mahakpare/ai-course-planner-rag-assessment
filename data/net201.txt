@@ -1,0 +1,8 @@
+Course: NET201 - Advanced Networking
+
+Prerequisites:
+- NET101
+- CS201
+
+Description:
+Advanced networking protocols and architectures.

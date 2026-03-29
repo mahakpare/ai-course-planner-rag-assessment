@@ -1,0 +1,6 @@
+Program: Advanced Computer Science Requirements
+
+Requirements:
+- Must complete CS401, CS402
+- Must complete ML301
+- Minimum GPA 7.0 required

@@ -1,0 +1,6 @@
+Course: MATH101 - Calculus I
+
+Prerequisites: None
+
+Description:
+Introduction to limits, derivatives, and integrals.

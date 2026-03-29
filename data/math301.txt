@@ -1,0 +1,7 @@
+Course: MATH301 - Probability and Statistics
+
+Prerequisites:
+- MATH201
+
+Description:
+Probability theory, distributions, and statistical inference.

@@ -1,0 +1,7 @@
+Course: NET101 - Network Basics
+
+Prerequisites:
+- CS101
+
+Description:
+Basic networking concepts and communication models.

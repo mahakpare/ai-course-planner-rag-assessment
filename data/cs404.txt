@@ -1,0 +1,7 @@
+Course: CS404 - Computer Networks
+
+Prerequisites:
+- CS201
+
+Description:
+Networking fundamentals, protocols, and data communication.

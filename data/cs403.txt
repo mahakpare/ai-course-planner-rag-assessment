@@ -1,0 +1,7 @@
+Course: CS403 - Operating Systems
+
+Prerequisites:
+- CS201
+
+Description:
+Processes, memory management, scheduling, and file systems.
