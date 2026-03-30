@@ -33,14 +33,17 @@ ai-course-planner-rag/
 └── README.md
 
 ---
-
 ## ⚙️ Installation
 
 ```bash
 pip install -r requirements.txt
+```
 
-run
+## ▶️ Run
+
+```bash
 python app.py
+```
 
 💬 Modes
 Mode 1 → Single query
