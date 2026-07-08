@@ -1,176 +1,158 @@
 import os
+import time
+from dotenv import load_dotenv
 from langchain_community.document_loaders import TextLoader
 from langchain_text_splitters import CharacterTextSplitter
-
-# Step 1: Load documents
-documents = []
-
-data_folder = "data"
-
-for file in os.listdir(data_folder):
-    if file.endswith(".txt"):
-        loader = TextLoader(os.path.join(data_folder, file))
-        documents.extend(loader.load())
-        all_docs = documents
-
-# Step 2: Split into chunks
-text_splitter = CharacterTextSplitter(
-    chunk_size=200,
-    chunk_overlap=50
-)
-
-chunks = text_splitter.split_documents(documents)
-
-# Step 3: Print results
-print(f"Total documents loaded: {len(documents)}")
-print(f"Total chunks created: {len(chunks)}")
-
-print("\nSample chunk:\n")
-print(chunks[0].page_content)
-
 from langchain_community.vectorstores import FAISS
 from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.runnables import RunnablePassthrough
+from langchain_core.output_parsers import StrOutputParser
 
-# Create embeddings
-embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+# Load environment variables
+load_dotenv()
 
-# Create vector store
-vectorstore = FAISS.from_documents(chunks, embeddings)
+# Step 1: Load documents
+def load_and_process_documents(data_folder="data"):
+    print("Loading documents...")
+    documents = []
+    
+    if not os.path.exists(data_folder):
+        print(f"Error: Data folder '{data_folder}' not found.")
+        return []
 
-print("\nVector database created successfully!")
+    for file in os.listdir(data_folder):
+        if file.endswith(".txt"):
+            loader = TextLoader(os.path.join(data_folder, file))
+            # Load and tag with course name based on filename if possible
+            docs = loader.load()
+            for doc in docs:
+                # E.g., 'cs101.txt' -> 'CS101'
+                course_code = file.replace(".txt", "").upper()
+                doc.metadata["course"] = course_code
+                doc.metadata["source"] = file
+            documents.extend(docs)
+            
+    # Step 2: Split into chunks
+    text_splitter = CharacterTextSplitter(
+        chunk_size=300,
+        chunk_overlap=50
+    )
+    chunks = text_splitter.split_documents(documents)
+    
+    print(f"Total documents loaded: {len(documents)}")
+    print(f"Total chunks created: {len(chunks)}")
+    return chunks
 
+# Step 3: Setup Vector Store
+def setup_vectorstore(chunks):
+    print("Creating vector database...")
+    embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+    vectorstore = FAISS.from_documents(chunks, embeddings)
+    print("Vector database created successfully!\n")
+    return vectorstore
 
-import re
+# Step 4: Setup RAG Pipeline
+def setup_rag_pipeline(vectorstore):
+    # Initialize the LLM
+    if "GOOGLE_API_KEY" not in os.environ:
+        print("WARNING: GOOGLE_API_KEY environment variable not found.")
+        print("Please create a .env file and add your key: GOOGLE_API_KEY=your_key_here")
+        return None
 
-def ask_question(query):
+    # Using Gemini 2.5 Flash - confirmed available on free tier
+    llm = ChatGoogleGenerativeAI(model="models/gemini-2.5-flash", temperature=0.2)
 
-    # STEP 1: extract course code (target)
-    match = re.search(r'\b[A-Z]{2,4}\d{3}\b', query.upper())
-    target_course = match.group() if match else None
+    # Create the prompt template
+    system_prompt = (
+        "You are an academic advising assistant helping students plan their courses. "
+        "Use ONLY the provided context documents to answer questions. "
+        "Each document has a 'Prerequisites:' section listing required courses. "
+        "\n\nRules:"
+        "\n- To check eligibility: find the target course's Prerequisites section and compare with what the student has completed."
+        "\n- For multi-hop questions (e.g. 'full path' or 'can I reach'), trace the prerequisite chain across multiple documents."
+        "\n- For 'what is required before X': list all courses in the Prerequisites section of course X."
+        "\n- If the context does not contain the answer, say exactly: I don't know."
+        "\n- Never invent prerequisites. Only state what is explicitly written in the documents."
+        "\n\nContext Documents:\n{context}"
+    )
 
-    # STEP 2: retrieve documents
-    results = vectorstore.similarity_search(query, k=10)
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", system_prompt),
+        ("human", "{question}"),
+    ])
 
-    # STEP 3: FORCE exact course selection
-    selected_doc = None
+    retriever = vectorstore.as_retriever(search_kwargs={"k": 8})
 
-#  Direct search in all documents (guaranteed correct)
-    if target_course:
-        for doc in all_docs:
-            if doc.page_content.strip().startswith(f"Course: {target_course}"):
-                selected_doc = doc
-                break
+    def format_docs(docs):
+        return "\n\n".join(doc.page_content for doc in docs)
 
-# fallback if not found
-    if selected_doc:
-        results = [selected_doc]
-    else:
-        results = results[:1]
+    # Build the RAG chain manually using LCEL (works with all LangChain versions)
+    rag_chain = (
+        {"context": retriever | format_docs, "question": RunnablePassthrough()}
+        | prompt
+        | llm
+        | StrOutputParser()
+    )
 
-    prerequisites = []
-    citations = []
+    return rag_chain, retriever
 
-# detect non-prerequisite questions
-    if any(x in query.lower() for x in ["who", "when", "fee", "timing", "summer", "professor"]):
-        return """
-Answer:
-I don't know
+# Step 5: Query Function
+def ask_question(rag_chain_tuple, query):
+    if rag_chain_tuple is None:
+        return "RAG Chain is not initialized. Please check your API key."
 
-Why:
-This information is not available in the provided documents
+    rag_chain, retriever = rag_chain_tuple
 
-Citations:
-None
+    print("\nThinking... (querying Gemini)")
+    answer = rag_chain.invoke(query)
 
-Clarifying Questions:
-Try asking about prerequisites or eligibility
+    # Retrieve source docs separately for citations
+    source_docs = retriever.invoke(query)
+    sources = set()
+    for doc in source_docs:
+        if "source" in doc.metadata:
+            sources.add(doc.metadata["source"])
 
-Assumptions:
-Query outside scope
-"""
-    # STEP 4: extract prerequisites
-    for r in results:
-        text = r.page_content
-
-        if "Course:" in text:
-            citations.append(text.split("\n")[0])
-
-        lines = text.split("\n")
-
-        for i, line in enumerate(lines):
-            if "Prerequisites" in line:
-                for j in range(i + 1, len(lines)):
-                    if lines[j].strip().startswith("-"):
-                        prerequisites.append(lines[j].replace("-", "").strip())
-                    else:
-                        break
-
-    print("Extracted prerequisites:", prerequisites)
-
-    prerequisites = list(set(prerequisites))
-
-    # STEP 5: handle missing case
-    if not prerequisites:
-        return """
-Answer:
-I don't know
-
-Why:
-No prerequisite information found
-
-Citations:
-None
-
-Clarifying Questions:
-Please specify course clearly
-
-Assumptions:
-No relevant data
-"""
-
-    # STEP 6: detect completed courses properly
-    completed_courses = ["CS101"]
-
-    if "after" in query.lower():
-        found_courses = re.findall(r'\b[A-Z]{2,4}\d{3}\b', query.upper())
-
-        for c in found_courses:
-            if c != target_course:
-                completed_courses.append(c)
-
-    # remove duplicates
-    completed_courses = list(set(completed_courses))
-
-    # STEP 7: reasoning
-    missing = sorted([c for c in prerequisites if c not in completed_courses])
-
-    if missing:
-        answer = "Not eligible"
-        why = f"Missing prerequisites: {', '.join(missing)}"
-    else:
-        answer = "Eligible"
-        why = "All prerequisites satisfied"
-
-    citations_text = "\n".join(list(set(citations)))
+    citations_text = ", ".join(sources) if sources else "None"
 
     return f"""
 Answer:
 {answer}
 
-Why:
-{why}
-
-Citations:
+Sources:
 {citations_text}
-
-Clarifying Questions:
-Have you completed all prerequisites?
-
-Assumptions:
-User completed: {', '.join(completed_courses)}
 """
 
-def run_evaluation():
+def ask_question_safe(rag_chain_tuple, query, retries=3):
+    """Wrapper around ask_question with retry logic for rate limit errors."""
+    for attempt in range(retries):
+        try:
+            return ask_question(rag_chain_tuple, query)
+        except Exception as e:
+            err = str(e)
+            if "429" in err or "RESOURCE_EXHAUSTED" in err or "quota" in err.lower() or "rate" in err.lower() or "expired" in err.lower():
+                wait = (attempt + 1) * 10  # 10s, 20s, 30s
+                print(f"  [Rate limit hit. Waiting {wait}s before retry {attempt+1}/{retries}...]")
+                time.sleep(wait)
+            else:
+                return f"""
+Answer:
+Error: {e}
+
+Sources:
+None
+"""
+    return """
+Answer:
+Failed after multiple retries (rate limit). Try again later.
+
+Sources:
+None
+"""
+
+def run_evaluation(rag_chain_tuple):
     test_queries = [
         "Can I take CS301 if I completed CS101?",
         "Can I take CS201 after CS101?",
@@ -203,17 +185,29 @@ def run_evaluation():
     ]
 
     print("\n===== EVALUATION RESULTS =====\n")
+    print("Note: A 3-second delay is added between queries to respect API rate limits.\n")
 
     for i, q in enumerate(test_queries):
-        print(f"\nQuery {i+1}: {q}")
-        print(ask_question(q))
-# Test query
-mode = input("Enter mode (1 = single query, 2 = evaluation): ")
+        print(f"\nQuery {i+1}/{len(test_queries)}: {q}")
+        result = ask_question_safe(rag_chain_tuple, q)
+        print(result)
+        print("-" * 50)
+        if i < len(test_queries) - 1:  # No delay after the last query
+            time.sleep(5)
 
-if mode == "1":
-    query = input("Enter your question: ")
-    answer = ask_question(query)
-    print("\nFinal Answer:\n", answer)
+if __name__ == "__main__":
+    chunks = load_and_process_documents()
+    if chunks:
+        vectorstore = setup_vectorstore(chunks)
+        rag_chain_tuple = setup_rag_pipeline(vectorstore)
 
-elif mode == "2":
-    run_evaluation()
+        if rag_chain_tuple:
+            mode = input("Enter mode (1 = single query, 2 = evaluation): ")
+
+            if mode == "1":
+                query = input("Enter your question: ")
+                answer = ask_question(rag_chain_tuple, query)
+                print("\nFinal Answer:\n", answer)
+
+            elif mode == "2":
+                run_evaluation(rag_chain_tuple)

@@ -4,3 +4,5 @@ langchain-text-splitters
 langchain-huggingface
 sentence-transformers
 faiss-cpu
+langchain-google-genai
+python-dotenv
