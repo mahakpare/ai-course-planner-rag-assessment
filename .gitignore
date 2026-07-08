@@ -9,3 +9,7 @@ __pycache__/
 # FAISS index files (if saved locally)
 *.faiss
 *.pkl
+
+# Personal local files
+TECHNICAL_EXPLANATION.md
+
